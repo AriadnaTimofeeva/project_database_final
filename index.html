@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJECT.MNGMT | Управление проектами</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #F36B21;
+            --primary-hover: #E05A10;
+            --bg: #FFFFFF;
+            --sidebar-bg: #0A1A2F;
+            --sidebar-text: #D0E2FF;
+            --surface: #FFFFFF;
+            --text: #172B4D;
+            --text-light: #5E6C84;
+            --border: #DFE1E6;
+            --danger: #DE350B;
+            --accent-light: #D0E2FF;
+            --success: #00875A;
+            --warning: #FF8B00;
+            --secondary: #6B778C;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+
+        .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: var(--sidebar-bg); }
+        .auth-box { background: white; padding: 40px; border-radius: 8px; width: 350px; box-shadow: 0 8px 16px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 15px; }
+        .auth-box h2 { color: var(--primary); text-align: center; margin-bottom: 10px; }
+        .auth-box input, .auth-box select { padding: 12px; border: 2px solid var(--border); border-radius: 4px; outline: none; }
+        .auth-box input:focus { border-color: var(--primary); }
+        .error { color: var(--danger); font-size: 12px; text-align: center; }
+
+        .btn { padding: 10px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.2s; }
+        .btn.primary { background: var(--primary); color: white; }
+        .btn.primary:hover { background: var(--primary-hover); }
+        .btn.secondary { background: var(--secondary); color: white; }
+        .btn.secondary:hover { background: #5a667e; }
+        .btn.text { background: transparent; color: var(--text-light); }
+        .btn.text:hover { color: var(--primary); text-decoration: underline; }
+        .btn.small { padding: 6px 10px; font-size: 12px; }
+        .btn.danger { background: var(--danger); color: white; }
+        .btn.danger:hover { background: #b32d0a; }
+
+        .app-layout { display: flex; height: 100vh; }
+        .sidebar { width: 260px; background: var(--sidebar-bg); color: var(--sidebar-text); display: flex; flex-direction: column; }
+        .sidebar .logo { font-size: 20px; font-weight: 700; padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); color: white; }
+        .sidebar nav { flex: 1; padding: 20px 0; }
+        .sidebar nav a { display: block; padding: 12px 20px; color: var(--sidebar-text); text-decoration: none; font-weight: 500; cursor: pointer; }
+        .sidebar nav a:hover, .sidebar nav a.active { background: rgba(255,255,255,0.1); color: white; border-left: 4px solid var(--primary); }
+        .sidebar nav a i { width: 25px; }
+        .user-info { padding: 20px; display: flex; align-items: center; gap: 10px; border-top: 1px solid rgba(255,255,255,0.1); }
+        .avatar { width: 32px; height: 32px; background: var(--primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; }
+        .details { flex: 1; display: flex; flex-direction: column; font-size: 13px; }
+        #ui-role { font-size: 11px; opacity: 0.8; text-transform: uppercase; }
+        .logout { cursor: pointer; color: #FF5630; }
+        .content { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+        .topbar { padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: white; flex-wrap: wrap; gap: 10px; }
+        .topbar-left { display: flex; align-items: center; gap: 20px; }
+        .project-selector { padding: 8px 12px; border: 2px solid var(--border); border-radius: 4px; min-width: 180px; font-weight: 500; }
+
+        .kanban-board { display: flex; gap: 15px; padding: 30px; overflow-x: auto; height: 100%; align-items: flex-start; }
+        .column { background: #F4F5F7; border-radius: 6px; width: 300px; min-width: 300px; max-height: 100%; display: flex; flex-direction: column; }
+        .col-header { padding: 15px; font-weight: 600; color: var(--text-light); text-transform: uppercase; font-size: 12px; border-bottom: 2px solid var(--primary); }
+        .task-container { padding: 0 10px 10px 10px; overflow-y: auto; flex: 1; min-height: 50px; }
+        .task-card { background: white; padding: 12px; border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); margin-bottom: 8px; cursor: grab; border-left: 3px solid transparent; }
+        .task-card:active { cursor: grabbing; }
+        .task-card.dragging { opacity: 0.5; }
+        .col-over { background: #E3E6ED; }
+        .t-key { font-size: 12px; color: var(--text-light); margin-bottom: 5px; display: block; }
+        .t-title { font-size: 14px; color: var(--text); font-weight: 500; margin-bottom: 10px; line-height: 1.4; }
+        .t-footer { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+        .t-badge { background: #DFE1E6; padding: 2px 6px; border-radius: 10px; font-weight: 600; }
+        .log-btn { background: #EAE6FF; color: #403294; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 11px; }
+        .edit-btn { background: #EAE6FF; color: #403294; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 11px; margin-left: 5px; }
+
+        .backlog-view { padding: 20px 30px; overflow-y: auto; height: 100%; }
+        .backlog-groups { display: flex; flex-direction: column; gap: 25px; }
+        .sprint-group { background: #F8F9FA; border-radius: 8px; overflow: hidden; }
+        .sprint-group h4 { background: var(--accent-light); padding: 12px 20px; margin: 0; color: var(--sidebar-bg); border-left: 4px solid var(--primary); }
+        .backlog-task-list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .backlog-task-card { background: white; padding: 12px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .backlog-task-info { flex: 3; }
+        .backlog-task-meta { font-size: 12px; color: var(--text-light); }
+        .backlog-task-title { font-weight: 500; margin-top: 4px; }
+        .move-sprint-select { padding: 6px; border-radius: 4px; border: 1px solid var(--border); background: white; margin-left: 15px; }
+
+        .reports-view { padding: 20px 30px; overflow-y: auto; }
+        .report-filters { display: flex; gap: 15px; margin-bottom: 30px; align-items: flex-end; flex-wrap: wrap; }
+        .report-filters select, .report-filters button { padding: 8px 12px; border-radius: 4px; border: 1px solid var(--border); }
+        .report-card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .report-stats { display: flex; gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: #F8F9FA; border-radius: 8px; padding: 15px; text-align: center; flex: 1; }
+        .stat-label { display: block; font-size: 14px; color: var(--text-light); margin-bottom: 8px; }
+        .stat-value { font-size: 28px; font-weight: 700; color: var(--primary); }
+        .status-bars { display: flex; gap: 10px; margin-top: 25px; margin-bottom: 30px; flex-wrap: wrap; }
+        .status-bar-item { flex: 1; min-width: 100px; background: #F4F5F7; border-radius: 8px; padding: 12px 16px; text-align: center; font-size: 14px; }
+        .status-bar-item span { font-weight: 600; }
+        .report-table-container { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-top: 20px; }
+        .report-task-header { display: grid; grid-template-columns: 90px 1fr 90px 70px 70px 90px; padding: 10px 15px; background: #F4F5F7; font-weight: 600; color: var(--text-light); font-size: 13px; border-bottom: 1px solid var(--border); }
+        .report-task-row { display: grid; grid-template-columns: 90px 1fr 90px 70px 70px 90px; padding: 10px 15px; border-bottom: 1px solid var(--border); align-items: center; font-size: 14px; }
+
+        .settings-view { padding: 20px 30px; overflow-y: auto; }
+        .settings-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+        .tab-btn { background: none; border: none; padding: 10px 20px; cursor: pointer; font-weight: 600; color: var(--text-light); }
+        .tab-btn.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        .admin-section { margin-bottom: 30px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .admin-section h4 { margin-bottom: 15px; }
+        .admin-panel ul { list-style: none; margin-top: 15px; }
+        .admin-panel li { padding: 12px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+        .admin-panel li select, .admin-panel input[type="text"], .admin-panel input[type="password"] { padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; background: white; }
+        .form-row { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
+        .form-row input, .form-row select { padding: 8px 12px; border: 2px solid var(--border); border-radius: 4px; outline: none; flex: 1; }
+
+        .teams-view, .departments-view { padding: 20px 30px; overflow-y: auto; height: 100%; }
+        .department-card { margin-bottom: 25px; }
+        .department-header { font-size: 1.2em; font-weight: bold; margin-bottom: 10px; color: var(--primary); padding-bottom: 5px; border-bottom: 2px solid var(--primary); }
+        .department-table { width: 100%; border-collapse: collapse; }
+        .department-table th, .department-table td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+        .department-table th { background: #F4F5F7; }
+
+        .profile-view { padding: 30px; overflow-y: auto; height: 100%; background: #F8F9FA; }
+        .profile-header { background: white; padding: 20px; border-radius: 8px; display: flex; align-items: center; gap: 20px; margin-bottom: 25px; }
+        .profile-avatar-large { width: 80px; height: 80px; background: var(--primary); color: white; font-size: 32px; border-radius: 50%; display: flex; justify-content: center; align-items: center; }
+        .profile-info h2 { margin: 0; font-size: 24px; color: var(--text); }
+        .role-badge { display: inline-block; padding: 4px 10px; background: #EAE6FF; color: #403294; border-radius: 4px; font-size: 12px; font-weight: 600; margin-top: 5px; }
+        .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        .profile-section { background: white; padding: 20px; border-radius: 8px; }
+        .profile-section.full-width { grid-column: 1 / -1; }
+        .profile-section h3 { margin-bottom: 20px; color: var(--text); font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .profile-view .form-group { margin-bottom: 20px; }
+        .profile-view .form-group label { margin-bottom: 8px; display: block; font-weight: 500; }
+        .profile-view .form-group input, .profile-view .form-group select { width: 100%; height: 42px; border-radius: 4px; }
+        .sprint-tags-container { display: flex; flex-wrap: wrap; gap: 10px; }
+        .sprint-tag { background: var(--accent-light); color: var(--sidebar-bg); padding: 10px 16px; border-radius: 4px; font-weight: 600; }
+        .task-list-profile { display: flex; flex-direction: column; gap: 10px; }
+        .profile-task-card { border: 1px solid var(--border); padding: 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; background: #fafafa; cursor: pointer; }
+        .profile-task-key { font-weight: 700; color: var(--primary); font-size: 14px; }
+        .profile-task-title { font-size: 15px; color: var(--text); }
+        .priority-badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .pri-critical { background: #FFEBE6; color: #DE350B; }
+        .pri-high { background: #FFFAE6; color: #FF8B00; }
+        .pri-medium { background: #EAE6FF; color: #403294; }
+        .pri-low { background: #E3FCEF; color: #00875A; }
+        .status-text { font-weight: 600; }
+        .hidden { display: none !important; }
+
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(9, 30, 66, 0.54); z-index: 100; }
+        .modal-content { background: white; width: 650px; margin: 50px auto; border-radius: 6px; display: flex; flex-direction: column; max-height: 90vh; }
+        .modal-header { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { margin: 0; }
+        .modal-tabs { display: flex; border-bottom: 1px solid var(--border); background: #F8F9FA; }
+        .modal-tab-btn { padding: 12px 20px; cursor: pointer; font-weight: 500; color: var(--text-light); border: none; background: none; border-bottom: 2px solid transparent; }
+        .modal-tab-btn.active { color: var(--primary); background: white; border-bottom-color: var(--primary); }
+        .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+        .modal-footer { padding: 15px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+        .close-btn { cursor: pointer; font-size: 20px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        .form-group label { font-size: 12px; font-weight: 600; color: var(--text-light); }
+        .form-group input, .form-group select, .form-group textarea { padding: 8px; border: 2px solid var(--border); border-radius: 4px; font-family: inherit; width: 100%; }
+        .comment-list { display: flex; flex-direction: column; gap: 15px; max-height: 300px; overflow-y: auto; }
+        .comment-item { display: flex; gap: 10px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
+        .comment-avatar { width: 32px; height: 32px; background: var(--secondary); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; }
+        .comment-input-group { display: flex; gap: 10px; margin-top: 20px; align-items: flex-end; }
+        .comment-input-group textarea { flex: 1; padding: 10px; border: 2px solid var(--border); border-radius: 4px; min-height: 60px; }
+        .worklog-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .worklog-table th, .worklog-table td { padding: 10px; border: 1px solid var(--border); text-align: left; font-size: 13px; }
+        .worklog-total { margin-top: 10px; text-align: right; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div id="auth-screen" class="auth-container">
+        <div class="auth-box">
+            <h2>PROJECT.MNGMT</h2>
+            <input type="text" id="auth-login" placeholder="Логин">
+            <input type="password" id="auth-pass" placeholder="Пароль">
+            <select id="auth-role" style="display:none;">
+                <option value="business_analyst">Бизнес-аналитик</option>
+                <option value="system_analyst">Системный аналитик</option>
+                <option value="ui_ux_designer">UI/UX Дизайнер</option>
+                <option value="frontend_dev" selected>Frontend-разработчик</option>
+                <option value="backend_dev">Backend-разработчик</option>
+                <option value="fullstack_dev">Fullstack-разработчик</option>
+                <option value="qa_engineer">QA-инженер</option>
+                <option value="devops_engineer">DevOps-инженер</option>
+            </select>
+            <div id="auth-error" class="error"></div>
+            <button id="btn-login" class="btn primary">Войти</button>
+            <button id="btn-toggle-reg" class="btn text">Нет аккаунта? Зарегистрироваться</button>
+        </div>
+    </div>
+
+    <div id="app-screen" class="app-layout" style="display:none;">
+        <aside class="sidebar">
+            <div class="logo">PROJECT.MNGMT</div>
+            <nav>
+                <a href="#" data-view="board" class="active"><i class="fas fa-columns"></i> Активный спринт</a>
+                <a href="#" data-view="backlog"><i class="fas fa-list"></i> Бэклог</a>
+                <a href="#" id="nav-reports" data-view="reports" style="display:none;"><i class="fas fa-chart-bar"></i> Отчетность</a>
+                <a href="#" data-view="profile"><i class="fas fa-user"></i> Мой профиль</a>
+                <a href="#" id="nav-settings" data-view="settings" style="display:none;"><i class="fas fa-cogs"></i> Настройки</a>
+                <a href="#" id="nav-teams" data-view="teams" style="display:none;"><i class="fas fa-users"></i> Управление командами</a>
+                <a href="#" id="nav-departments" data-view="departments" style="display:none;"><i class="fas fa-building"></i> Отделы</a>
+            </nav>
+            <div class="user-info">
+                <div class="avatar" id="ui-avatar">A</div>
+                <div class="details">
+                    <span id="ui-username">Username</span>
+                    <span id="ui-role">Роль</span>
+                </div>
+                <i class="fas fa-sign-out-alt logout" onclick="logout()" title="Выйти"></i>
+            </div>
+        </aside>
+        <main class="content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <h2 id="page-title">Активный спринт</h2>
+                    <select id="project-select" class="project-selector"></select>
+                    <select id="active-sprint-select" style="padding:8px;border:1px solid var(--border);border-radius:4px;"></select>
+                </div>
+                <div class="topbar-right">
+                    <button id="btn-create-task" class="btn primary"><i class="fas fa-plus"></i> Создать задачу</button>
+                </div>
+            </header>
+            <div id="view-board" class="kanban-board"></div>
+            <div id="view-backlog" class="backlog-view" style="display:none;"><div id="backlog-list" class="backlog-groups"></div></div>
+            <div id="view-reports" class="reports-view" style="display:none;">
+                <div class="report-filters">
+                    <select id="report-type"><option value="sprint">Отчет по спринту</option><option value="user">Отчет по сотруднику</option></select>
+                    <select id="report-sprint-select"></select>
+                    <select id="report-user-select"></select>
+                    <button id="btn-gen-report" class="btn primary">Сформировать</button>
+                    <button id="btn-export-csv" class="btn secondary" style="display:none;">Экспорт в CSV</button>
+                </div>
+                <div id="report-result" class="report-card" style="display:none;">
+                    <div class="report-stats"><div class="stat-card"><span class="stat-label">Всего задач</span><span class="stat-value" id="stat-total">0</span></div><div class="stat-card"><span class="stat-label">Story Points</span><span class="stat-value" id="stat-sp">0</span></div><div class="stat-card"><span class="stat-label">Затрачено часов</span><span class="stat-value" id="stat-hours">0</span></div></div>
+                    <div id="status-dist" class="status-bars"></div>
+                    <div class="report-table-container" id="report-tasks"></div>
+                </div>
+            </div>
+            <div id="view-settings" class="settings-view" style="display:none;">
+                <div class="settings-tabs">
+                    <button class="tab-btn active" data-tab="projects">Проекты</button>
+                    <button class="tab-btn" data-tab="sprints">Спринты</button>
+                    <button class="tab-btn" data-tab="users">Пользователи</button>
+                    <button class="tab-btn" data-tab="statuses">Статусы</button>
+                    <button class="tab-btn" data-tab="types">Типы задач</button>
+                </div>
+                <div id="settings-projects" class="tab-pane active admin-panel"><div class="admin-section"><h4>Проекты</h4><ul id="projects-list"></ul><div class="form-row"><input type="text" id="new-project-name" placeholder="Название"><input type="text" id="new-project-code" placeholder="Код (напр. PROJ)"><button id="btn-add-project" class="btn small primary">Создать</button></div></div></div>
+                <div id="settings-sprints" class="tab-pane admin-panel"><div class="admin-section"><h4>Управление спринтами</h4><ul id="sprints-list"></ul><div class="form-row"><input type="text" id="new-sprint-name" placeholder="Название спринта"><select id="new-sprint-project"></select><button id="btn-add-sprint" class="btn small primary">Добавить</button></div></div></div>
+                <div id="settings-users" class="tab-pane admin-panel"><div class="admin-section"><h4>Добавить пользователя</h4><div class="form-row"><input type="text" id="new-user-username" placeholder="Логин"><input type="password" id="new-user-password" placeholder="Пароль"><select id="new-user-role"></select><button id="btn-add-user" class="btn small primary">Добавить</button></div><h4>Существующие пользователи</h4><ul id="users-list"></ul></div></div>
+                <div id="settings-statuses" class="tab-pane admin-panel"><div class="admin-section"><h4>Справочник статусов</h4><ul id="statuses-list"></ul><div class="form-row"><input type="text" id="new-status-name" placeholder="Название статуса"><button id="btn-add-status" class="btn small primary">Добавить</button></div></div></div>
+                <div id="settings-types" class="tab-pane admin-panel"><div class="admin-section"><h4>Типы задач</h4><ul id="types-list"></ul><div class="form-row"><input type="text" id="new-type-name" placeholder="Название типа"><button id="btn-add-type" class="btn small primary">Добавить</button></div></div></div>
+            </div>
+            <div id="view-profile" class="profile-view" style="display:none;">
+                <div class="profile-header"><div class="profile-avatar-large" id="profile-avatar">A</div><div class="profile-info"><h2 id="profile-username">Username</h2><span id="profile-role" class="role-badge">Роль</span></div></div>
+                <div class="profile-grid">
+                    <div class="profile-section"><h3>Личные данные</h3><div class="form-group"><label>ФИО</label><input type="text" id="prof-fullname"></div><div class="form-group"><label>Email</label><input type="email" id="prof-email"></div><div class="form-group"><label>Телефон</label><input type="text" id="prof-phone"></div><div class="form-group"><label>Должность</label><select id="prof-position"></select></div><button id="btn-save-profile" class="btn primary">Сохранить изменения</button><div id="profile-error" class="error" style="display:none;"></div></div>
+                    <div class="profile-section"><h3>Мои спринты</h3><div id="my-sprints-container" class="sprint-tags-container"></div></div>
+                    <div class="profile-section full-width"><h3>Назначенные мне задачи</h3><div id="my-tasks-container" class="task-list-profile"></div></div>
+                </div>
+            </div>
+            <div id="view-teams" style="display:none;"></div>
+            <div id="view-departments" style="display:none;"></div>
+        </main>
+    </div>
+
+    <div id="task-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="modal-title">Новая задача</h3><span class="close-btn" id="btn-close-task-modal">×</span></div>
+            <div class="modal-tabs"><button class="modal-tab-btn active" data-tab-task="details">Детали</button><button class="modal-tab-btn" data-tab-task="comments">Комментарии</button><button class="modal-tab-btn" data-tab-task="time">Затраченное время</button></div>
+            <div id="tab-details" class="modal-body tab-content active">
+                <div class="form-grid"><div class="form-group full-width"><label>Название</label><input type="text" id="t-title"></div><div class="form-group full-width"><label>Описание</label><textarea id="t-desc"></textarea></div><div class="form-group"><label>Тип</label><select id="t-type"></select></div><div class="form-group"><label>Приоритет</label><select id="t-priority"><option>Низкий</option><option selected>Средний</option><option>Высокий</option><option>Критический</option></select></div><div class="form-group"><label>Исполнитель</label><select id="t-assignee"></select></div><div class="form-group"><label>Story Points</label><input type="number" id="t-sp" min="0"></div><div class="form-group full-width"><label>Спринт</label><select id="t-sprint"></select></div></div>
+            </div>
+            <div id="tab-comments" class="modal-body tab-content"><div id="comments-list" class="comment-list"></div><div class="comment-input-group"><textarea id="new-comment-text" placeholder="Добавить комментарий..."></textarea><button id="btn-add-comment" class="btn primary">Отправить</button></div></div>
+            <div id="tab-time" class="modal-body tab-content"><table class="worklog-table"><thead><tr><th>Дата</th><th>Сотрудник</th><th>Часы</th><th>Комментарий</th></tr></thead><tbody id="worklog-list"></tbody></table><div class="worklog-total" id="worklog-total-hours">Всего: 0 ч.</div><div class="form-row" style="margin-top:15px;"><input type="number" id="log-hours" placeholder="Часы" min="0" step="0.5"><input type="text" id="log-comment" placeholder="Комментарий к времени"><button id="btn-log-work" class="btn primary">Списать</button></div><div id="worklog-error" class="error" style="display:none;"></div></div>
+            <div class="modal-footer"><button id="btn-delete-task" class="btn text hidden">Удалить задачу</button><button id="btn-cancel-task" class="btn secondary">Отмена</button><button id="btn-save-task" class="btn primary">Сохранить</button></div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DATA MODULE ====================
+        const ROLE_NAMES = {
+            admin: 'Администратор',
+            business_analyst: 'Бизнес-аналитик',
+            system_analyst: 'Системный аналитик',
+            ui_ux_designer: 'UI/UX Дизайнер',
+            frontend_dev: 'Frontend-разработчик',
+            backend_dev: 'Backend-разработчик',
+            fullstack_dev: 'Fullstack-разработчик',
+            qa_engineer: 'QA-инженер',
+            devops_engineer: 'DevOps-инженер'
+        };
+        function getRoleName(role) { return ROLE_NAMES[role] || role; }
+
+        const DEFAULT_DATA = {
+            users: [
+                { id: 1, username: 'admin', password: 'admin', role: 'admin', full_name: 'Иванов Иван', email: 'admin@prj.m', phone: '', position: 'CTO' },
+                { id: 2, username: 'dev', password: 'dev', role: 'frontend_dev', full_name: 'Петров П.', email: '', phone: '', position: '' },
+                { id: 3, username: 'qa', password: 'qa', role: 'qa_engineer', full_name: 'Сидорова А.', email: '', phone: '', position: '' }
+            ],
+            projects: [
+                { id: 1, name: 'Проект Альфа', code: 'ALPHA' },
+                { id: 2, name: 'Проект Бета', code: 'BETA' }
+            ],
+            teams: [],
+            team_members: [],
+            statuses: [
+                { id: 1, name: 'К выполнению' },
+                { id: 2, name: 'В работе' },
+                { id: 3, name: 'Тестирование' },
+                { id: 4, name: 'Готово' }
+            ],
+            types: [
+                { id: 1, name: 'Задача' },
+                { id: 2, name: 'Баг' },
+                { id: 3, name: 'Улучшение' },
+                { id: 4, name: 'История' }
+            ],
+            sprints: [
+                { id: 1, name: 'Спринт 1', project_id: 1 },
+                { id: 2, name: 'Спринт 2', project_id: 1 },
+                { id: 3, name: 'Спринт 1', project_id: 2 }
+            ],
+            tasks: [
+                { id: 1, task_key: 'ALPHA-1', title: 'Настроить проект', description: 'Инициализация репозитория', priority: 'Высокий', story_points: 3, time_logged: 0, status_id: 1, issue_type: 'Задача', assignee_name: 'dev', assignee_id: 2, sprint_id: 1, reporter_id: 1, project_id: 1 },
+                { id: 2, task_key: 'ALPHA-2', title: 'Исправить баг', description: '', priority: 'Критический', story_points: 2, time_logged: 0, status_id: 2, issue_type: 'Баг', assignee_name: 'qa', assignee_id: 3, sprint_id: 1, reporter_id: 1, project_id: 1 }
+            ],
+            comments: [],
+            worklogs: []
+        };
+
+        let state = JSON.parse(localStorage.getItem('projectMngmtState')) || JSON.parse(JSON.stringify(DEFAULT_DATA));
+        let currentUser = null;
+        let activeSprintId = localStorage.getItem('activeSprintId') ? parseInt(localStorage.getItem('activeSprintId')) : null;
+        let currentProjectId = localStorage.getItem('currentProjectId') ? parseInt(localStorage.getItem('currentProjectId')) : (state.projects[0]?.id || null);
+        let currentReportData = null;
+
+        function saveState() { localStorage.setItem('projectMngmtState', JSON.stringify(state)); }
+        function setCurrentUser(user) { currentUser = user; }
+        function updateCurrentProjectId(id) { currentProjectId = id; localStorage.setItem('currentProjectId', id); }
+        function updateActiveSprintId(id) { activeSprintId = id; localStorage.setItem('activeSprintId', id); }
+        function recalcTaskTimeLogged(taskId) {
+            const task = state.tasks.find(t => t.id === taskId);
+            if (task) { const total = state.worklogs.filter(w => w.task_id === taskId).reduce((sum, w) => sum + w.hours, 0); task.time_logged = total; }
+        }
+        function recalcAllTasksTimeLogged() { state.tasks.forEach(task => recalcTaskTimeLogged(task.id)); }
+
+        function populateNewUserRoleSelect() {
+            const select = document.getElementById('new-user-role');
+            if (select) select.innerHTML = Object.entries(ROLE_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+        }
+        function populatePositionSelect() {
+            const select = document.getElementById('prof-position');
+            if (select) select.innerHTML = Object.entries(ROLE_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+        }
+        function loadMeta() {
+            const selType = document.getElementById('t-type');
+            const selAssignee = document.getElementById('t-assignee');
+            const selSprint = document.getElementById('t-sprint');
+            if (selType) selType.innerHTML = state.types.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+            if (selAssignee) selAssignee.innerHTML = state.users.map(u => `<option value="${u.id}">${u.username} (${getRoleName(u.role)})</option>`).join('');
+            const projectSprints = state.sprints.filter(s => s.project_id === currentProjectId);
+            if (selSprint) selSprint.innerHTML = '<option value="">Бэклог (без спринта)</option>' + projectSprints.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        }
+        function populateReportSelects() {
+            const sprintSelect = document.getElementById('report-sprint-select');
+            if (sprintSelect) { const sprints = state.sprints.filter(s => s.project_id === currentProjectId); sprintSelect.innerHTML = '<option value="null">Без спринта</option>' + sprints.map(s => `<option value="${s.id}">${s.name}</option>`).join(''); }
+            const userSelect = document.getElementById('report-user-select');
+            if (userSelect) userSelect.innerHTML = '<option value="">Выберите сотрудника</option>' + state.users.map(u => `<option value="${u.id}">${u.username}</option>`).join('');
+        }
+        function addTeam(team) { state.teams.push(team); saveState(); }
+        function deleteTeam(teamId) { state.teams = state.teams.filter(t => t.id !== teamId); state.team_members = state.team_members.filter(tm => tm.team_id !== teamId); saveState(); }
+        function addTeamMember(teamId, userId) { if (!state.team_members.some(tm => tm.team_id === teamId && tm.user_id === userId)) { state.team_members.push({ team_id: teamId, user_id: userId }); saveState(); } }
+        function removeTeamMember(teamId, userId) { state.team_members = state.team_members.filter(tm => !(tm.team_id === teamId && tm.user_id === userId)); saveState(); }
+
+        // ==================== MODALS ====================
+        let editingTaskId = null, currentLogTaskId = null;
+        function openModal() {
+            editingTaskId = null; currentLogTaskId = null;
+            document.getElementById('modal-title').textContent = 'Новая задача';
+            document.getElementById('t-title').value = '';
+            document.getElementById('t-desc').value = '';
+            document.getElementById('t-sp').value = '';
+            document.getElementById('t-priority').value = 'Средний';
+            document.getElementById('task-modal').style.display = 'block';
+            document.getElementById('btn-delete-task').classList.add('hidden');
+            document.querySelectorAll('.modal-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#task-modal .tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelector('.modal-tab-btn[data-tab-task="details"]').classList.add('active');
+            document.getElementById('tab-details').classList.add('active');
+            document.getElementById('comments-list').innerHTML = '';
+            document.getElementById('worklog-list').innerHTML = '';
+            document.getElementById('worklog-total-hours').textContent = 'Всего: 0 ч.';
+        }
+        function closeModal() { document.getElementById('task-modal').style.display = 'none'; currentLogTaskId = null; }
+
+        function loadComments(taskId) {
+            const list = document.getElementById('comments-list');
+            list.innerHTML = '';
+            const comments = state.comments.filter(c => c.task_id === taskId).sort((a,b)=>new Date(a.date)-new Date(b.date));
+            if(comments.length===0) { list.innerHTML = '<div style="color:#aaa;text-align:center;padding:20px;">Нет комментариев</div>'; return; }
+            comments.forEach(c => {
+                const author = state.users.find(u => u.id === c.user_id) || { username: 'Unknown' };
+                const div = document.createElement('div');
+                div.className = 'comment-item';
+                div.innerHTML = `<div class="comment-avatar">${author.username.charAt(0).toUpperCase()}</div><div class="comment-body"><div class="comment-meta"><b>${author.username}</b> • ${new Date(c.date).toLocaleString()}</div><div class="comment-text">${c.text}</div></div>`;
+                list.appendChild(div);
+            });
+        }
+        function loadWorklogs(taskId) {
+            const list = document.getElementById('worklog-list');
+            list.innerHTML = '';
+            const logs = state.worklogs.filter(w => w.task_id === taskId).sort((a,b)=>new Date(b.date)-new Date(a.date));
+            logs.forEach(w => {
+                const user = state.users.find(u => u.id === w.user_id) || { username: 'Удален' };
+                const row = list.insertRow();
+                row.insertCell(0).textContent = new Date(w.date).toLocaleDateString();
+                row.insertCell(1).textContent = user.username;
+                row.insertCell(2).textContent = w.hours;
+                row.insertCell(3).textContent = w.comment || '-';
+            });
+            const totalHours = state.worklogs.filter(w => w.task_id === taskId).reduce((sum, w) => sum + parseFloat(w.hours), 0);
+            document.getElementById('worklog-total-hours').textContent = `Всего: ${totalHours.toFixed(1)} ч.`;
+        }
+
+        function editTask(taskId) {
+            const task = state.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            editingTaskId = taskId; currentLogTaskId = taskId;
+            document.getElementById('modal-title').textContent = `Редактирование ${task.task_key}`;
+            document.getElementById('t-title').value = task.title;
+            document.getElementById('t-desc').value = task.description || '';
+            document.getElementById('t-priority').value = task.priority;
+            document.getElementById('t-sp').value = task.story_points;
+            const typeIndex = state.types.findIndex(t => t.name === task.issue_type);
+            if (typeIndex !== -1) document.getElementById('t-type').selectedIndex = typeIndex;
+            if (task.assignee_id) document.getElementById('t-assignee').value = task.assignee_id;
+            const projectSprints = state.sprints.filter(s => s.project_id === task.project_id);
+            document.getElementById('t-sprint').innerHTML = '<option value="">Бэклог (без спринта)</option>' + projectSprints.map(s => `<option value="${s.id}" ${s.id == task.sprint_id ? 'selected' : ''}>${s.name}</option>`).join('');
+            document.getElementById('t-sprint').value = task.sprint_id || '';
+            document.getElementById('task-modal').style.display = 'block';
+            document.getElementById('btn-delete-task').classList.remove('hidden');
+            document.querySelectorAll('.modal-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.modal-tab-btn[data-tab-task="details"]').classList.add('active');
+            document.querySelectorAll('#task-modal .tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById('tab-details').classList.add('active');
+            loadComments(taskId);
+            loadWorklogs(taskId);
+        }
+
+        function saveTask() {
+            const title = document.getElementById('t-title').value.trim();
+            const desc = document.getElementById('t-desc').value.trim();
+            const type_id = parseInt(document.getElementById('t-type').value);
+            const priority = document.getElementById('t-priority').value;
+            const assignee_id = parseInt(document.getElementById('t-assignee').value);
+            const sp = parseInt(document.getElementById('t-sp').value) || 0;
+            const sprint_id = document.getElementById('t-sprint').value ? parseInt(document.getElementById('t-sprint').value) : null;
+            if (!title) return alert('Введите название задачи');
+            const type = state.types.find(t => t.id === type_id);
+            const assignee = state.users.find(u => u.id === assignee_id);
+            const project = state.projects.find(p => p.id === currentProjectId);
+            if (editingTaskId) {
+                const task = state.tasks.find(t => t.id === editingTaskId);
+                if (task) {
+                    task.title = title; task.description = desc; task.priority = priority; task.story_points = sp;
+                    task.issue_type = type?.name || 'Задача';
+                    task.assignee_name = assignee?.username || 'Не назначен';
+                    task.assignee_id = assignee_id; task.sprint_id = sprint_id;
+                }
+            } else {
+                const nextId = state.tasks.length > 0 ? Math.max(...state.tasks.map(t => t.id)) + 1 : 1;
+                const projectTasks = state.tasks.filter(t => t.project_id === currentProjectId);
+                const nextNum = projectTasks.length + 1;
+                const taskKey = `${project.code}-${nextNum}`;
+                state.tasks.push({
+                    id: nextId, task_key: taskKey, title, description: desc, priority, story_points: sp, time_logged: 0,
+                    status_id: 1, issue_type: type?.name || 'Задача', assignee_name: assignee?.username || 'Не назначен', assignee_id,
+                    sprint_id, reporter_id: currentUser.id, project_id: currentProjectId
+                });
+            }
+            saveState();
+            closeModal();
+            renderBoard(); renderBacklog();
+            if(document.getElementById('view-profile').style.display !== 'none') renderProfile();
+            alert(editingTaskId ? 'Задача обновлена' : 'Задача создана');
+        }
+        function deleteTask() {
+            if (!confirm('Удалить задачу навсегда?')) return;
+            state.tasks = state.tasks.filter(t => t.id !== editingTaskId);
+            state.comments = state.comments.filter(c => c.task_id !== editingTaskId);
+            state.worklogs = state.worklogs.filter(w => w.task_id !== editingTaskId);
+            saveState(); closeModal(); renderBoard(); renderBacklog();
+            if(document.getElementById('view-profile').style.display !== 'none') renderProfile();
+        }
+        function addComment() {
+            const text = document.getElementById('new-comment-text').value.trim();
+            if(!text) return alert('Напишите комментарий');
+            state.comments.push({ id: Date.now(), task_id: currentLogTaskId, user_id: currentUser.id, text, date: new Date().toISOString() });
+            saveState(); loadComments(currentLogTaskId); document.getElementById('new-comment-text').value = '';
+        }
+        function submitLogWork() {
+            const hours = parseFloat(document.getElementById('log-hours').value);
+            const comment = document.getElementById('log-comment').value.trim();
+            const errDiv = document.getElementById('worklog-error');
+            errDiv.style.display = 'none';
+            if (!hours || hours <= 0) { errDiv.textContent = 'Укажите корректное время (>0)'; errDiv.style.display = 'block'; return; }
+            if (hours > 100) { errDiv.textContent = 'Ошибка: Списание >100ч за раз запрещено'; errDiv.style.display = 'block'; return; }
+            state.worklogs.push({ id: Date.now(), task_id: currentLogTaskId, user_id: currentUser.id, hours, comment, date: new Date().toISOString() });
+            recalcTaskTimeLogged(currentLogTaskId);
+            saveState(); loadWorklogs(currentLogTaskId);
+            document.getElementById('log-hours').value = ''; document.getElementById('log-comment').value = '';
+            renderBoard(); renderBacklog();
+            if(document.getElementById('view-profile').style.display !== 'none') renderProfile();
+        }
+
+        // ==================== REPORTS ====================
+        function generateReport() {
+            const type = document.getElementById('report-type').value;
+            let filteredTasks = [];
+            if (type === 'sprint') {
+                const sprintId = document.getElementById('report-sprint-select').value;
+                filteredTasks = state.tasks.filter(t => t.project_id === currentProjectId && ((sprintId === 'null' && !t.sprint_id) || t.sprint_id == sprintId));
+            } else {
+                const userId = document.getElementById('report-user-select').value;
+                if (!userId) { alert('Выберите сотрудника для отчёта'); return; }
+                filteredTasks = state.tasks.filter(t => t.project_id === currentProjectId && t.assignee_id == userId);
+            }
+            window.currentReportData = filteredTasks;
+            document.getElementById('report-result').style.display = 'block';
+            document.getElementById('btn-export-csv').style.display = 'inline-block';
+            document.getElementById('stat-total').innerText = filteredTasks.length;
+            document.getElementById('stat-sp').innerText = filteredTasks.reduce((sum, t) => sum + t.story_points, 0);
+            document.getElementById('stat-hours').innerText = filteredTasks.reduce((sum, t) => sum + t.time_logged, 0);
+            const distContainer = document.getElementById('status-dist');
+            distContainer.innerHTML = '';
+            const statusCounts = {};
+            filteredTasks.forEach(t => { const name = state.statuses.find(s => s.id === t.status_id)?.name || 'Неизвестно'; statusCounts[name] = (statusCounts[name] || 0) + 1; });
+            Object.entries(statusCounts).forEach(([name, count]) => { const div = document.createElement('div'); div.className = 'status-bar-item'; div.innerHTML = `<span>${name}</span>: ${count} задач`; distContainer.appendChild(div); });
+            const tasksContainer = document.getElementById('report-tasks');
+            tasksContainer.innerHTML = `<div class="report-task-header"><span>Ключ</span><span>Название</span><span>Приоритет</span><span>SP</span><span>Часы</span><span>Статус</span></div>`;
+            filteredTasks.forEach(task => {
+                const row = document.createElement('div'); row.className = 'report-task-row';
+                row.innerHTML = `<span class="report-task-key">${task.task_key}</span><span class="report-task-title">${task.title}</span><span>${task.priority}</span><span>${task.story_points}</span><span>${task.time_logged}</span><span>${state.statuses.find(s => s.id === task.status_id)?.name || '-'}</span>`;
+                tasksContainer.appendChild(row);
+            });
+        }
+        function exportReportToCSV() {
+            if (!window.currentReportData || !window.currentReportData.length) { alert('Нет данных для экспорта'); return; }
+            let csvContent = "\uFEFFКлюч;Название;Приоритет;Story Points;Часы;Статус\n";
+            window.currentReportData.forEach(task => { const status = state.statuses.find(s => s.id === task.status_id)?.name || '-'; csvContent += `"${task.task_key}";"${task.title}";${task.priority};${task.story_points};${task.time_logged};${status}\n`; });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.setAttribute('download', 'report.csv'); document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+
+        // ==================== UI ====================
+        function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m])); }
+        function createTaskCard(task) {
+            const card = document.createElement('div'); card.className = 'task-card'; card.draggable = true; card.dataset.id = task.id;
+            const borderColors = { 'Критический': '#DE350B', 'Высокий': '#FF8B00', 'Средний': '#0052CC', 'Низкий': '#00875A' };
+            card.style.borderLeftColor = borderColors[task.priority] || '#DFE1E6';
+            card.innerHTML = `<span class="t-key">${task.task_key} · ${task.issue_type}</span><div class="t-title">${task.title}</div><div class="t-footer"><span class="t-badge">${task.story_points} SP</span><span><i class="fas fa-clock"></i> ${task.time_logged} ч</span><div><button class="log-btn" data-action="log" data-task-id="${task.id}">+ Время</button><button class="log-btn edit-btn" data-action="edit" data-task-id="${task.id}">✎</button></div></div>`;
+            return card;
+        }
+        function renderBoard() {
+            const board = document.getElementById('view-board');
+            if (!board) return;
+            board.innerHTML = '';
+            state.statuses.forEach(status => {
+                const col = document.createElement('div'); col.className = 'column';
+                col.innerHTML = `<div class="col-header">${status.name} <span class="t-badge">0</span></div><div class="task-container" data-status-id="${status.id}"></div>`;
+                board.appendChild(col);
+            });
+            const sprintTasks = state.tasks.filter(t => t.project_id === currentProjectId && (activeSprintId === null || activeSprintId === undefined ? t.sprint_id === null || t.sprint_id === 'null' : t.sprint_id === activeSprintId));
+            sprintTasks.forEach(task => {
+                const container = document.querySelector(`.task-container[data-status-id="${task.status_id}"]`);
+                if (container) { container.appendChild(createTaskCard(task)); const badge = container.parentElement.querySelector('.t-badge'); badge.textContent = parseInt(badge.textContent) + 1; }
+            });
+        }
+        function renderBacklog() {
+            const container = document.getElementById('backlog-list'); if (!container) return; container.innerHTML = '';
+            const groups = new Map();
+            const projectTasks = state.tasks.filter(t => t.project_id === currentProjectId);
+            projectTasks.forEach(task => {
+                const sprintId = task.sprint_id || 'null';
+                const sprint = state.sprints.find(s => s.id == sprintId && s.project_id === currentProjectId);
+                const sprintName = sprint ? sprint.name : 'Без спринта';
+                if (!groups.has(sprintId)) groups.set(sprintId, { name: sprintName, tasks: [] });
+                groups.get(sprintId).tasks.push(task);
+            });
+            groups.forEach((group) => {
+                const groupDiv = document.createElement('div'); groupDiv.className = 'sprint-group';
+                groupDiv.innerHTML = `<h4>${group.name}</h4><div class="backlog-task-list"></div>`;
+                const taskList = groupDiv.querySelector('.backlog-task-list');
+                group.tasks.forEach(task => {
+                    const taskEl = document.createElement('div'); taskEl.className = 'backlog-task-card';
+                    taskEl.innerHTML = `<div class="backlog-task-info"><div class="backlog-task-meta">${task.task_key} · ${task.issue_type} · ${task.priority} · ${task.story_points} SP · ${task.time_logged} ч</div><div class="backlog-task-title">${task.title}</div></div><div><button class="log-btn" data-action="edit-backlog" data-task-id="${task.id}">✎ Редактировать</button><select class="move-sprint-select" data-task-id="${task.id}"><option value="">Без спринта</option>${state.sprints.filter(s => s.project_id === currentProjectId).map(s => `<option value="${s.id}" ${s.id == task.sprint_id ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>`;
+                    taskList.appendChild(taskEl);
+                });
+                container.appendChild(groupDiv);
+            });
+        }
+        function renderProfile() {
+            const user = state.users.find(u => u.id === currentUser.id);
+            if (!user) return;
+            const profileView = document.getElementById('view-profile');
+            profileView.innerHTML = `<div class="profile-header"><div class="profile-avatar-large">${user.username.charAt(0).toUpperCase()}</div><div class="profile-info"><h2>${escapeHtml(user.username)}</h2><span class="role-badge">${getRoleName(user.role)}</span></div></div><div class="profile-grid"><div class="profile-section"><h3>Личные данные</h3><div class="form-group"><label>ФИО</label><input type="text" id="prof-fullname" value="${escapeHtml(user.full_name || '')}"></div><div class="form-group"><label>Email</label><input type="email" id="prof-email" value="${escapeHtml(user.email || '')}"></div><div class="form-group"><label>Телефон</label><input type="text" id="prof-phone" value="${escapeHtml(user.phone || '')}"></div><div class="form-group"><label>Должность</label><select id="prof-position"></select></div><button id="btn-save-profile" class="btn primary">Сохранить изменения</button><div id="profile-error" class="error" style="display:none;"></div></div><div class="profile-section"><h3>Мои спринты</h3><div id="my-sprints-container" class="sprint-tags-container"></div></div><div class="profile-section"><h3>Мои команды</h3><div id="my-teams-container" class="teams-list-profile"></div></div><div class="profile-section"><h3>Отдел</h3><div class="department-info">${getRoleName(user.role)}</div></div><div class="profile-section full-width"><h3>Назначенные мне задачи</h3><div id="my-tasks-container" class="task-list-profile"></div></div></div>`;
+            const positionSelect = document.getElementById('prof-position');
+            if (positionSelect) positionSelect.innerHTML = Object.entries(ROLE_NAMES).map(([k, v]) => `<option value="${k}" ${user.position === k ? 'selected' : ''}>${v}</option>`).join('');
+            const myTasks = state.tasks.filter(t => t.assignee_id === currentUser.id && t.project_id === currentProjectId);
+            const sprintIds = new Set(); myTasks.forEach(t => { if (t.sprint_id) sprintIds.add(t.sprint_id); });
+            const sprintsContainer = document.getElementById('my-sprints-container');
+            if (sprintsContainer) { sprintsContainer.innerHTML = ''; if (sprintIds.size === 0) sprintsContainer.innerHTML = '<span style="color: var(--text-light)">Нет активных спринтов</span>'; else sprintIds.forEach(id => { const sprint = state.sprints.find(s => s.id === id); if (sprint) { const tag = document.createElement('div'); tag.className = 'sprint-tag'; tag.textContent = sprint.name; sprintsContainer.appendChild(tag); } }); }
+            const userTeams = state.teams.filter(team => state.team_members.some(tm => tm.team_id === team.id && tm.user_id === currentUser.id));
+            const teamsContainer = document.getElementById('my-teams-container');
+            if (teamsContainer) { teamsContainer.innerHTML = ''; if (userTeams.length === 0) teamsContainer.innerHTML = '<span style="color: var(--text-light)">Не состоит в командах</span>'; else userTeams.forEach(team => { const project = state.projects.find(p => p.id === team.project_id); const div = document.createElement('div'); div.className = 'team-item'; div.textContent = `${team.name} (${project?.name || 'проект не указан'})`; teamsContainer.appendChild(div); }); }
+            const tasksContainer = document.getElementById('my-tasks-container');
+            if (tasksContainer) { tasksContainer.innerHTML = ''; if (myTasks.length === 0) tasksContainer.innerHTML = '<span style="color: var(--text-light)">Нет назначенных задач</span>'; else myTasks.forEach(task => { const status = state.statuses.find(s => s.id === task.status_id)?.name || 'Неизвестно'; const priClass = task.priority === 'Критический' ? 'pri-critical' : task.priority === 'Высокий' ? 'pri-high' : task.priority === 'Средний' ? 'pri-medium' : 'pri-low'; const card = document.createElement('div'); card.className = 'profile-task-card'; card.innerHTML = `<div class="profile-task-left"><span class="profile-task-key">${task.task_key}</span><span class="profile-task-title">${escapeHtml(task.title)}</span></div><div class="profile-task-right"><span class="priority-badge ${priClass}">${task.priority}</span><span>${task.story_points} SP</span><span class="status-text">${status}</span></div>`; card.addEventListener('click', () => editTask(task.id)); tasksContainer.appendChild(card); }); }
+        }
+        function saveProfile() {
+            const fullName = document.getElementById('prof-fullname').value.trim();
+            const email = document.getElementById('prof-email').value.trim();
+            const phone = document.getElementById('prof-phone').value.trim();
+            if (!fullName || !email || !phone) { document.getElementById('profile-error').textContent = 'Заполните обязательные поля: ФИО, Email, Телефон'; document.getElementById('profile-error').style.display = 'block'; return; }
+            const user = state.users.find(u => u.id === currentUser.id);
+            user.full_name = fullName; user.email = email; user.phone = phone; user.position = document.getElementById('prof-position').value;
+            saveState(); alert('Профиль успешно сохранен!');
+        }
+
+        // Admin helpers
+        function renderStatuses() { const list = document.getElementById('statuses-list'); if (list) list.innerHTML = state.statuses.map(s => `<li><span>${s.name}</span><button class="delete-btn" data-type="status" data-delete-id="${s.id}">Удалить</button></li>`).join(''); }
+        function addStatus() { const name = document.getElementById('new-status-name').value.trim(); if(!name) return alert('Введите название'); state.statuses.push({ id: Date.now(), name }); saveState(); renderStatuses(); loadMeta(); renderBoard(); document.getElementById('new-status-name').value=''; }
+        function deleteStatus(id) { if(!confirm('Удалить статус? Задачи с этим статусом получат первый доступный статус.')) return; const firstStatus = state.statuses.find(s => s.id !== id); if (firstStatus) state.tasks.forEach(t => { if (t.status_id === id) t.status_id = firstStatus.id; }); state.statuses = state.statuses.filter(s => s.id !== id); saveState(); renderStatuses(); loadMeta(); renderBoard(); }
+        function renderTypes() { const list = document.getElementById('types-list'); if (list) list.innerHTML = state.types.map(t => `<li><span>${t.name}</span><button class="delete-btn" data-type="type" data-delete-id="${t.id}">Удалить</button></li>`).join(''); }
+        function addIssueType() { const name = document.getElementById('new-type-name').value.trim(); if(!name) return alert('Введите название'); state.types.push({ id: Date.now(), name }); saveState(); renderTypes(); loadMeta(); renderBacklog(); document.getElementById('new-type-name').value = ''; }
+        function deleteType(id) { if(!confirm('Удалить тип? Задачи этого типа получат тип "Задача"')) return; const defaultType = state.types.find(t => t.name === 'Задача') || state.types[0]; if (defaultType) state.tasks.forEach(t => { if (t.issue_type === state.types.find(tp => tp.id === id)?.name) t.issue_type = defaultType.name; }); state.types = state.types.filter(t => t.id !== id); saveState(); renderTypes(); loadMeta(); renderBacklog(); }
+        function renderProjects() { const list = document.getElementById('projects-list'); if (list) list.innerHTML = state.projects.map(p => `<li><span>${p.name} (${p.code})</span><button class="delete-btn" data-type="project" data-delete-id="${p.id}">Удалить</button></li>`).join(''); const sel = document.getElementById('new-sprint-project'); if(sel) sel.innerHTML = state.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join(''); }
+        function addProject() { const name = document.getElementById('new-project-name').value.trim(); const code = document.getElementById('new-project-code').value.trim().toUpperCase(); if(!name||!code) return alert('Заполните поля'); state.projects.push({ id: Date.now(), name, code }); saveState(); renderProjects(); updateProjectSelector(); document.getElementById('new-project-name').value=''; document.getElementById('new-project-code').value=''; }
+        function deleteProject(id) { if(!confirm('Удалить проект и все его данные?')) return; const taskIds = state.tasks.filter(t => t.project_id === id).map(t => t.id); state.comments = state.comments.filter(c => !taskIds.includes(c.task_id)); state.worklogs = state.worklogs.filter(w => !taskIds.includes(w.task_id)); state.tasks = state.tasks.filter(t => t.project_id !== id); state.sprints = state.sprints.filter(s => s.project_id !== id); state.projects = state.projects.filter(p => p.id !== id); if (state.projects.length === 0) state.projects.push({ id: Date.now(), name: 'Проект по умолчанию', code: 'DEF' }); if (currentProjectId === id) updateCurrentProjectId(state.projects[0].id); if (activeSprintId && !state.sprints.find(s => s.id === activeSprintId)) updateActiveSprintId(null); saveState(); renderProjects(); updateProjectSelector(); updateActiveSprintSelect(); renderBoard(); renderBacklog(); }
+        function renderSprints() { const list = document.getElementById('sprints-list'); if (list) list.innerHTML = state.sprints.map(s => { const proj = state.projects.find(p => p.id === s.project_id); return `<li><span>${s.name} [${proj?.code||'?'}]</span><button class="delete-btn" data-type="sprint" data-delete-id="${s.id}">Удалить</button></li>`; }).join(''); }
+        function addSprint() { const name = document.getElementById('new-sprint-name').value.trim(); const projId = parseInt(document.getElementById('new-sprint-project').value); if(!name) return alert('Введите название'); state.sprints.push({ id: Date.now(), name, project_id: projId }); saveState(); renderSprints(); updateActiveSprintSelect(); renderBacklog(); document.getElementById('new-sprint-name').value = ''; }
+        function deleteSprint(id) { if(!confirm('Удалить спринт? Задачи будут перемещены в бэклог.')) return; state.sprints = state.sprints.filter(s => s.id !== id); state.tasks.forEach(t => { if (t.sprint_id == id) t.sprint_id = null; }); if (activeSprintId === id) updateActiveSprintId(null); saveState(); renderSprints(); updateActiveSprintSelect(); renderBacklog(); renderBoard(); }
+        function renderUsers() { const list = document.getElementById('users-list'); if (list) list.innerHTML = state.users.map(u => { const opts = Object.entries(ROLE_NAMES).map(([k, v]) => `<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join(''); return `<li><span>${u.username}</span><select data-role-select data-user-id="${u.id}">${opts}</select><button class="delete-btn" data-type="user" data-delete-id="${u.id}">Удалить</button></li>`; }).join(''); }
+        function changeRole(userId, newRole) { const user = state.users.find(u => u.id === userId); if(user) { user.role = newRole; if (userId === currentUser.id) { document.getElementById('ui-role').textContent = getRoleName(newRole); currentUser.role = newRole; } saveState(); renderUsers(); loadMeta(); } }
+        function deleteUser(userId) { if(parseInt(userId) === currentUser.id) return alert('Нельзя удалить самого себя'); if(!confirm('Удалить пользователя? Его задачи станут не назначенными.')) return; state.tasks.forEach(t => { if (t.assignee_id === userId) { t.assignee_id = null; t.assignee_name = 'Не назначен'; } }); state.users = state.users.filter(u => u.id !== userId); saveState(); renderUsers(); loadMeta(); renderBoard(); renderBacklog(); if(document.getElementById('view-profile').style.display !== 'none') renderProfile(); }
+        function addUser() { const username = document.getElementById('new-user-username').value.trim(); const password = document.getElementById('new-user-password').value; const role = document.getElementById('new-user-role').value; if (!username || !password) return alert('Заполните логин и пароль'); if (state.users.find(u => u.username === username)) return alert('Пользователь уже существует'); state.users.push({ id: Date.now(), username, password, role, full_name: '', email: '', phone: '', position: '' }); saveState(); document.getElementById('new-user-username').value=''; document.getElementById('new-user-password').value=''; renderUsers(); loadMeta(); alert('Добавлен'); }
+        function loadAdminData() { if (currentUser?.role !== 'admin') return; renderStatuses(); renderTypes(); renderProjects(); renderSprints(); renderUsers(); populateNewUserRoleSelect(); }
+        function renderTeams() { const viewTeams = document.getElementById('view-teams'); if (!viewTeams) return; viewTeams.className = 'teams-view'; viewTeams.innerHTML = `<div class="form-row"><input type="text" id="new-team-name" placeholder="Название команды"><select id="new-team-project"></select><select id="new-team-sprint"></select><button id="btn-add-team" class="btn primary">Создать команду</button></div><div class="admin-section"><h4>Существующие команды</h4><ul id="teams-ul"></ul></div>`; const projectSelect = document.getElementById('new-team-project'); if (projectSelect) { projectSelect.innerHTML = state.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join(''); projectSelect.addEventListener('change', () => { const sprintSelect = document.getElementById('new-team-sprint'); const projectId = parseInt(projectSelect.value); const sprints = state.sprints.filter(s => s.project_id === projectId); sprintSelect.innerHTML = '<option value="">Без спринта</option>' + sprints.map(s => `<option value="${s.id}">${s.name}</option>`).join(''); }); projectSelect.dispatchEvent(new Event('change')); } const ul = document.getElementById('teams-ul'); if (!ul) return; if (!state.teams || state.teams.length === 0) { ul.innerHTML = '<li class="empty-message">Нет созданных команд. Создайте первую команду выше.</li>'; return; } ul.innerHTML = ''; state.teams.forEach(team => { const project = state.projects.find(p => p.id === team.project_id); const sprint = team.sprint_id ? state.sprints.find(s => s.id === team.sprint_id) : null; const members = state.team_members.filter(tm => tm.team_id === team.id); const li = document.createElement('li'); li.style.border = '1px solid var(--border)'; li.style.borderRadius = '8px'; li.style.padding = '12px'; li.style.marginBottom = '15px'; li.style.backgroundColor = 'white'; li.innerHTML = `<div style="display:flex; justify-content:space-between; margin-bottom:10px;"><strong>${escapeHtml(team.name)}</strong><div><span style="font-size:12px;">Проект: ${project?.name || '—'} | Спринт: ${sprint?.name || 'Без спринта'}</span><button class="btn small danger" data-action="delete-team" data-team-id="${team.id}" style="margin-left:15px;">Удалить команду</button></div></div><div><strong>Участники:</strong><ul>${members.map(tm => { const user = state.users.find(u => u.id === tm.user_id); return user ? `<li style="display:flex; justify-content:space-between;"><span>${escapeHtml(user.username)} (${getRoleName(user.role)})</span><button class="btn small" data-action="remove-member" data-team-id="${team.id}" data-user-id="${user.id}">✖</button></li>` : ''; }).join('')}${members.length === 0 ? '<li>Нет участников</li>' : ''}</ul></div><div class="add-member"><select class="member-select" data-team-id="${team.id}"><option value="">Выберите пользователя</option>${state.users.map(u => `<option value="${u.id}">${u.username} (${getRoleName(u.role)})</option>`).join('')}</select><button class="btn small primary" data-action="add-member" data-team-id="${team.id}">Добавить</button></div>`; ul.appendChild(li); }); }
+        function renderDepartments() { const viewDepartments = document.getElementById('view-departments'); if (!viewDepartments) return; viewDepartments.className = 'departments-view'; viewDepartments.innerHTML = '<div id="departments-list"></div>'; const departmentsList = document.getElementById('departments-list'); departmentsList.innerHTML = ''; for (const [roleKey, roleName] of Object.entries(ROLE_NAMES)) { const usersInRole = state.users.filter(u => u.role === roleKey); const card = document.createElement('div'); card.className = 'department-card'; if (usersInRole.length === 0) { card.innerHTML = `<div class="department-header"><strong>${roleName}</strong></div><div class="empty-message">Нет сотрудников</div>`; } else { let tableHtml = `<div class="department-header"><strong>${roleName}</strong></div><table class="department-table"><thead><tr><th>ФИО</th><th>Email</th><th>Телефон</th></tr></thead><tbody>`; usersInRole.forEach(u => { tableHtml += `<tr><td>${escapeHtml(u.full_name || '—')}</td><td>${escapeHtml(u.email || '—')}</td><td>${escapeHtml(u.phone || '—')}</td></tr>`; }); tableHtml += `</tbody></table>`; card.innerHTML = tableHtml; } departmentsList.appendChild(card); } }
+
+        // Navigation
+        function updateProjectSelector() { const select = document.getElementById('project-select'); if (select) select.innerHTML = state.projects.map(p => `<option value="${p.id}" ${p.id === currentProjectId ? 'selected' : ''}>${p.name} (${p.code})</option>`).join(''); }
+        function updateActiveSprintSelect() { const select = document.getElementById('active-sprint-select'); if (select) { const projectSprints = state.sprints.filter(s => s.project_id === currentProjectId); select.innerHTML = '<option value="">Бэклог (без спринта)</option>' + projectSprints.map(s => `<option value="${s.id}" ${s.id === activeSprintId ? 'selected' : ''}>${s.name}</option>`).join(''); } }
+        function changeProject() { const select = document.getElementById('project-select'); if (select) { updateCurrentProjectId(parseInt(select.value)); updateActiveSprintId(null); updateActiveSprintSelect(); renderBoard(); renderBacklog(); populateReportSelects(); loadMeta(); } }
+        function showView(view) {
+            document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+            document.querySelector(`.sidebar nav a[data-view="${view}"]`)?.classList.add('active');
+            document.querySelectorAll('[id^="view-"]').forEach(v => v.style.display = 'none');
+            const viewEl = document.getElementById(`view-${view}`);
+            if (viewEl) viewEl.style.display = view === 'board' ? 'flex' : 'block';
+            const titles = { board: 'Активный спринт', backlog: 'Бэклог', reports: 'Отчетность', settings: 'Настройки', profile: 'Личный кабинет', teams: 'Управление командами', departments: 'Отделы' };
+            document.getElementById('page-title').innerHTML = titles[view] || '';
+            const projectSelect = document.getElementById('project-select'); const sprintSelect = document.getElementById('active-sprint-select');
+            if (view === 'board') { if (projectSelect) projectSelect.style.display = 'inline-block'; if (sprintSelect) sprintSelect.style.display = 'inline-block'; } else { if (projectSelect) projectSelect.style.display = 'none'; if (sprintSelect) sprintSelect.style.display = 'none'; }
+            document.getElementById('btn-create-task').style.display = (view === 'board') ? 'inline-flex' : 'none';
+            if (view === 'board') renderBoard();
+            else if (view === 'backlog') renderBacklog();
+            else if (view === 'reports') { if (!currentUser || currentUser.role !== 'admin') return; document.getElementById('report-type').value = 'sprint'; document.getElementById('report-sprint-select').style.display = 'inline-block'; document.getElementById('report-user-select').style.display = 'none'; generateReport(); }
+            else if (view === 'profile') renderProfile();
+            else if (view === 'settings' && currentUser?.role === 'admin') loadAdminData();
+            else if (view === 'teams' && currentUser?.role === 'admin') renderTeams();
+            else if (view === 'departments' && currentUser?.role === 'admin') renderDepartments();
+        }
+        function setupNavigation() { document.querySelectorAll('.sidebar nav a[data-view]').forEach(link => link.addEventListener('click', (e) => { e.preventDefault(); showView(link.dataset.view); })); document.getElementById('project-select')?.addEventListener('change', changeProject); document.getElementById('active-sprint-select')?.addEventListener('change', () => { updateActiveSprintId(document.getElementById('active-sprint-select').value ? parseInt(document.getElementById('active-sprint-select').value) : null); renderBoard(); renderBacklog(); }); }
+
+        // Global delegation and initialization
+        function setupGlobalDelegation() {
+            document.addEventListener('click', (e) => {
+                const logBtn = e.target.closest('[data-action="log"]'); if (logBtn && logBtn.dataset.taskId) { e.preventDefault(); editTask(parseInt(logBtn.dataset.taskId)); const timeBtn = document.querySelector('.modal-tab-btn[data-tab-task="time"]'); if (timeBtn) { document.querySelectorAll('.modal-tab-btn').forEach(b => b.classList.remove('active')); timeBtn.classList.add('active'); document.querySelectorAll('#task-modal .tab-content').forEach(c => c.classList.remove('active')); document.getElementById('tab-time').classList.add('active'); } return; }
+                const editBtn = e.target.closest('[data-action="edit"]'); if (editBtn && editBtn.dataset.taskId) { e.preventDefault(); editTask(parseInt(editBtn.dataset.taskId)); return; }
+                const editBacklog = e.target.closest('[data-action="edit-backlog"]'); if (editBacklog && editBacklog.dataset.taskId) { editTask(parseInt(editBacklog.dataset.taskId)); return; }
+                if (e.target.id === 'btn-delete-task') { deleteTask(); return; }
+                const delBtn = e.target.closest('[data-delete-id]'); if (delBtn) { const type = delBtn.dataset.type; const id = parseInt(delBtn.dataset.deleteId); if (type === 'status') deleteStatus(id); else if (type === 'type') deleteType(id); else if (type === 'project') deleteProject(id); else if (type === 'sprint') deleteSprint(id); else if (type === 'user') deleteUser(id); return; }
+                if (e.target.id === 'btn-gen-report') { generateReport(); return; }
+                if (e.target.id === 'btn-export-csv') { exportReportToCSV(); return; }
+                if (e.target.id === 'btn-save-profile') { saveProfile(); return; }
+                if (e.target.id === 'btn-create-task') { openModal(); return; }
+                if (e.target.id === 'btn-log-work') { submitLogWork(); return; }
+                if (e.target.id === 'btn-add-comment') { addComment(); return; }
+                if (e.target.id === 'btn-save-task') { saveTask(); return; }
+                if (e.target.id === 'btn-cancel-task' || e.target.id === 'btn-close-task-modal') { closeModal(); return; }
+                if (e.target.id === 'btn-add-team') { const name = document.getElementById('new-team-name').value.trim(); const projectId = parseInt(document.getElementById('new-team-project').value); const sprintSelect = document.getElementById('new-team-sprint'); const sprintId = sprintSelect && sprintSelect.value ? parseInt(sprintSelect.value) : null; if (!name) { alert('Введите название команды'); return; } addTeam({ id: Date.now(), name, project_id: projectId, sprint_id: sprintId }); document.getElementById('new-team-name').value = ''; renderTeams(); return; }
+                const delTeam = e.target.closest('[data-action="delete-team"]'); if (delTeam) { const teamId = parseInt(delTeam.dataset.teamId); if (confirm('Удалить команду?')) deleteTeam(teamId); renderTeams(); return; }
+                const addMember = e.target.closest('[data-action="add-member"]'); if (addMember) { const teamId = parseInt(addMember.dataset.teamId); const select = addMember.parentElement.querySelector('.member-select'); const userId = parseInt(select.value); if (!userId) return alert('Выберите пользователя'); addTeamMember(teamId, userId); renderTeams(); return; }
+                const remMember = e.target.closest('[data-action="remove-member"]'); if (remMember) { const teamId = parseInt(remMember.dataset.teamId); const userId = parseInt(remMember.dataset.userId); removeTeamMember(teamId, userId); renderTeams(); return; }
+            });
+            document.addEventListener('change', (e) => {
+                const moveSelect = e.target.closest('.move-sprint-select'); if (moveSelect && moveSelect.dataset.taskId) { const taskId = parseInt(moveSelect.dataset.taskId); const newSprintId = moveSelect.value ? parseInt(moveSelect.value) : null; const task = state.tasks.find(t => t.id === taskId); if (task) { task.sprint_id = newSprintId; saveState(); renderBacklog(); if (document.getElementById('view-board').style.display !== 'none') renderBoard(); } return; }
+                const roleSelect = e.target.closest('[data-role-select]'); if (roleSelect && roleSelect.dataset.userId) { changeRole(parseInt(roleSelect.dataset.userId), roleSelect.value); return; }
+                if (e.target.id === 'report-type') { const type = e.target.value; const sprintSel = document.getElementById('report-sprint-select'); const userSel = document.getElementById('report-user-select'); if (sprintSel) sprintSel.style.display = type === 'sprint' ? 'inline-block' : 'none'; if (userSel) userSel.style.display = type === 'user' ? 'inline-block' : 'none'; generateReport(); return; }
+            });
+            const board = document.getElementById('view-board'); if (board) {
+                board.addEventListener('dragstart', (e) => { const card = e.target.closest('.task-card'); if (!card) return; card.classList.add('dragging'); e.dataTransfer.setData('text/plain', card.dataset.id); e.dataTransfer.effectAllowed = 'move'; });
+                board.addEventListener('dragend', () => { document.querySelectorAll('.task-card').forEach(c => c.classList.remove('dragging')); document.querySelectorAll('.task-container').forEach(c => c.classList.remove('col-over')); });
+                board.addEventListener('dragover', (e) => { const container = e.target.closest('.task-container'); if (container) { e.preventDefault(); container.classList.add('col-over'); e.dataTransfer.dropEffect = 'move'; } });
+                board.addEventListener('drop', (e) => { e.preventDefault(); const container = e.target.closest('.task-container'); if (!container) return; container.classList.remove('col-over'); const taskId = parseInt(e.dataTransfer.getData('text/plain')); if (isNaN(taskId)) return; const newStatusId = parseInt(container.dataset.statusId); const task = state.tasks.find(t => t.id === taskId); if (task) { task.status_id = newStatusId; saveState(); renderBoard(); } });
+            }
+        }
+
+        function initApp() {
+            recalcAllTasksTimeLogged();
+            loadMeta();
+            populateReportSelects();
+            updateProjectSelector();
+            updateActiveSprintSelect();
+            showView('board');
+            setupNavigation();
+            setupGlobalDelegation();
+            populateNewUserRoleSelect();
+            populatePositionSelect();
+            document.querySelectorAll('.settings-tabs .tab-btn').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('.settings-tabs .tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active')); document.getElementById(`settings-${btn.dataset.tab}`)?.classList.add('active'); }));
+            document.getElementById('btn-add-project')?.addEventListener('click', addProject);
+            document.getElementById('btn-add-sprint')?.addEventListener('click', addSprint);
+            document.getElementById('btn-add-user')?.addEventListener('click', addUser);
+            document.getElementById('btn-add-status')?.addEventListener('click', addStatus);
+            document.getElementById('btn-add-type')?.addEventListener('click', addIssueType);
+            document.querySelectorAll('.modal-tab-btn').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('.modal-tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); document.querySelectorAll('#task-modal .tab-content').forEach(c => c.classList.remove('active')); document.getElementById(`tab-${btn.dataset.tabTask}`)?.classList.add('active'); }));
+        }
+
+        // Auth
+        let isLoginMode = true;
+        function initAuth() {
+            const btnToggleReg = document.getElementById('btn-toggle-reg');
+            const btnLogin = document.getElementById('btn-login');
+            btnToggleReg?.addEventListener('click', () => {
+                isLoginMode = !isLoginMode;
+                const roleSelect = document.getElementById('auth-role');
+                if (roleSelect) roleSelect.style.display = isLoginMode ? 'none' : 'block';
+                btnLogin.textContent = isLoginMode ? 'Войти' : 'Зарегистрироваться';
+                btnToggleReg.textContent = isLoginMode ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти';
+                document.getElementById('auth-error').textContent = '';
+            });
+            btnLogin?.addEventListener('click', () => {
+                const login = document.getElementById('auth-login').value.trim();
+                const pass = document.getElementById('auth-pass').value;
+                const roleSelect = document.getElementById('auth-role');
+                const role = roleSelect ? roleSelect.value : 'frontend_dev';
+                if (!login || !pass) { document.getElementById('auth-error').textContent = 'Заполните все поля'; return; }
+                if (isLoginMode) {
+                    const user = state.users.find(u => u.username === login && u.password === pass);
+                    if (!user) { document.getElementById('auth-error').textContent = 'Неверный логин или пароль'; return; }
+                    setCurrentUser(user);
+                    document.getElementById('auth-screen').style.display = 'none';
+                    document.getElementById('app-screen').style.display = 'flex';
+                    document.getElementById('ui-username').textContent = user.username;
+                    document.getElementById('ui-role').textContent = getRoleName(user.role);
+                    document.getElementById('ui-avatar').textContent = user.username.charAt(0).toUpperCase();
+                    if (user.role === 'admin') {
+                        document.getElementById('nav-settings').style.display = 'block';
+                        document.getElementById('nav-reports').style.display = 'block';
+                        document.getElementById('nav-teams').style.display = 'block';
+                        document.getElementById('nav-departments').style.display = 'block';
+                    }
+                    initApp();
+                } else {
+                    if (state.users.find(u => u.username === login)) { document.getElementById('auth-error').textContent = 'Пользователь уже существует'; return; }
+                    state.users.push({ id: Date.now(), username: login, password: pass, role: role || 'frontend_dev', full_name: '', email: '', phone: '', position: '' });
+                    saveState();
+                    document.getElementById('auth-error').textContent = 'Регистрация успешна! Теперь войдите.';
+                    setTimeout(() => { isLoginMode = true; if (btnToggleReg) btnToggleReg.click(); document.getElementById('auth-pass').value = ''; }, 1500);
+                }
+            });
+        }
+        window.logout = () => location.reload();
+        document.addEventListener('DOMContentLoaded', () => initAuth());
+    </script>
+</body>
+</html>
